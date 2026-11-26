@@ -1,0 +1,50 @@
+# Unité systemd de ${APP}, produite par deploy/install.sh depuis
+# deploy/app.service.template et deploy/.env : on la change là, pas sur le VPS.
+# Journal : journalctl -u ${APP} -f
+
+[Unit]
+Description=${APP} — serveur de https://${HOST}
+Wants=network-online.target postgresql.service
+After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+# L'utilisateur habituel du VPS ; ProtectHome lui cache tout de même /home.
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=${OPT}
+# Port de deploy/.env, joint seulement par nginx.
+Environment=PORT=${PORT}
+Environment=BIND_ADDR=127.0.0.1
+# Réglages et secrets, hors du dépôt (modèle : deploy/server.env.example).
+EnvironmentFile=/etc/${APP}/server.env
+ExecStart=${OPT}/bin/${APP}
+Restart=on-failure
+RestartSec=5
+# À l'arrêt, le serveur écrit en base ce qui ne l'est pas encore.
+TimeoutStopSec=15
+
+# Durcissement : le serveur n'a besoin que du réseau ; il n'écrit nulle part sur le disque.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

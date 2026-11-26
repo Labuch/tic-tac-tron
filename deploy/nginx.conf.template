@@ -1,0 +1,83 @@
+# Bloc nginx de ${HOST}, produit par deploy/install.sh depuis
+# deploy/nginx.conf.template et deploy/.env : on le change là, pas sur le VPS.
+# Le front est servi en fichiers ; le serveur du dépôt (127.0.0.1:${PORT})
+# répond sous /api/, préfixe retiré. Le format de journal labuch_json vient
+# du dépôt infra.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${SERVER_NAMES};
+    access_log /var/log/nginx/${HOST}.access.log labuch_json;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    # « listen … http2 » marche de nginx 1.18 (Ubuntu 22.04) à aujourd'hui ;
+    # à partir de 1.25, nginx préfère « http2 on; » et prévient, sans plus.
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ${SERVER_NAMES};
+
+    ssl_certificate     ${CERT_DIR}/fullchain.pem;
+    ssl_certificate_key ${CERT_DIR}/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:labuch_ssl:10m;
+    ssl_session_timeout 1d;
+
+    access_log /var/log/nginx/${HOST}.access.log labuch_json;
+    error_log  /var/log/nginx/${HOST}.error.log warn;
+
+    # Le front construit, copié là par deploy/update.sh.
+    root ${WEB_ROOT};
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Websocket ws-game : /api/ws/{id} → /ws/{id}. Le serveur envoie un ping
+    # toutes les 20 s ; une partie peut durer longtemps.
+    location /api/ws/ {
+        proxy_pass http://127.0.0.1:${PORT}/ws/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # Le reste du serveur : /api/room/{id}, /api/health, /api/auth/…
+    # Le préfixe /api évite toute collision avec les pages du front
+    # (/room/{code} est une page, /room/{id} une route du serveur).
+    location /api/ {
+        proxy_pass http://127.0.0.1:${PORT}/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 1m;
+        proxy_read_timeout 30s;
+    }
+
+    # Fichiers au nom haché : gardés un an par le navigateur.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff;
+        try_files $uri =404;
+    }
+
+    # Les pages du front (/room/ABCD…) renvoient index.html, que le routeur prend
+    # en main. La page est revérifiée à chaque visite : une mise en ligne
+    # arrive tout de suite.
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff;
+        add_header Referrer-Policy strict-origin-when-cross-origin;
+    }
+}
