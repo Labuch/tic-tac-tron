@@ -1,3 +1,5 @@
+github.com/Labuch/wsgame v0.1.0 h1:Lnr7+tDIdESGlM79PqR311eOXgys8TEFA73xH7rlpCI=
+github.com/Labuch/wsgame v0.1.0/go.mod h1:ITH1z7On8dzmKWyl6avAnL1HW7dYt28XD33PH/nQhTo=
 github.com/go-chi/chi/v5 v5.1.0 h1:acVI1TYaD+hhedDJ3r54HyA6sExp3HfXq7QWEEY/xMw=
 github.com/go-chi/chi/v5 v5.1.0/go.mod h1:DslCQbL2OYiznFReuXYUmQ2hGd1aDpCnlMNITLSKoi8=
 github.com/gorilla/websocket v1.5.1 h1:gmztn0JnHVt9JZquRuzLw3g4wouNVzKL15iLr/zn/QY=
