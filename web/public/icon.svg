@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Fond plein : l'icône sert aussi de « maskable », le motif reste dans le
+       carré de sûreté (51 → 461). -->
+  <rect width="512" height="512" fill="#2f4a50"/>
+  <g stroke="#8ecae6" stroke-opacity="0.22" stroke-width="10" stroke-linecap="round">
+    <path d="M170 100V412M342 100V412M100 170H412M100 342H412"/>
+  </g>
+  <!-- Le gros pion cyan, et le petit pion ambre posé dedans. -->
+  <circle cx="256" cy="256" r="130" fill="none" stroke="#8ecae6" stroke-width="30"/>
+  <circle cx="256" cy="256" r="70" fill="none" stroke="#e6b44c" stroke-width="26"/>
+</svg>

@@ -38,6 +38,39 @@ Pour construire exactement ce qui partirait en production, sans rien installer (
 ./deploy/update.sh --build-only
 ```
 
+## Application installable
+
+Le jeu s'ajoute à l'écran d'accueil d'un téléphone et s'ouvre ensuite en plein
+écran, sans la barre du navigateur. Ce qui le rend installable tient dans
+`web/public/` :
+
+| Fichier | Rôle |
+| --- | --- |
+| `manifest.webmanifest` | Nom, couleurs, icônes, `display: standalone` |
+| `icon.svg`, `icon-512.png`, `icon-192.png` | Icônes de l'application ; le motif reste dans la zone de sûreté, le fond plein les rend aussi « maskable » |
+| `apple-touch-icon.png` | Icône d'iOS, qui ne lit pas le manifeste |
+| `sw.js` | Service worker : garde la coquille en cache pour que l'application s'ouvre sans réseau |
+
+Les icônes se regénèrent depuis `icon.svg` (macOS, sans rien installer) :
+
+```bash
+cd web/public
+qlmanage -t -s 1024 -o . icon.svg
+sips -s format png -z 512 512 icon.svg.png --out icon-512.png
+sips -s format png -z 192 192 icon.svg.png --out icon-192.png
+sips -s format png -z 180 180 icon.svg.png --out apple-touch-icon.png
+rm icon.svg.png
+```
+
+Le service worker ne met en cache que la coquille : les parties passent par
+websocket, hors ligne il n'y a rien à jouer, mais l'application s'ouvre et dit
+ce qui se passe au lieu d'afficher la page d'erreur du navigateur. Les appels
+sous `/api/` ne sont jamais mis en cache. En développement il n'est pas installé
+(`web/src/pwa.ts`), et celui qu'une visite précédente aurait laissé est retiré.
+
+Pour changer ce que le service worker garde, modifier `web/public/sw.js` et y
+incrémenter `VERSION` : les anciens caches sont effacés à l'activation.
+
 ## Mise en ligne
 
 Le VPS construit lui-même le dépôt cloné, puis le sert : nginx devant, le serveur en service systemd `tic-tac-tron`. Le socle commun (paquets, nginx, certbot, bases, tableau des ports) se prépare une fois avec le dépôt `infra`.
